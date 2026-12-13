@@ -22,7 +22,7 @@ from catalog_webapp.github import GitHub, GitHubError
 from catalog_webapp.publish import publish_form, repo_name
 from catalog_webapp.stlite import flush_spinner
 
-st.set_page_config(page_title="Deploy a Snakemake workflow", layout="wide")
+st.set_page_config(page_title="Deploy a Snakemake workflow")
 
 
 def _bootstrap() -> dict:
