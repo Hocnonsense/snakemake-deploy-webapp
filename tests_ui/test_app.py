@@ -112,6 +112,13 @@ def test_shows_repo_and_ref(app):
     title = "\n".join(item.value for item in app.title)
     assert "owner/wf" in title
 
+    assert all(item.key != "workflow-source" for item in app.selectbox)
+    assert app.button(key="deploy").disabled is False
+    app.button(key="choose-workflow").click().run()
+    assert app.selectbox(key="workflow-source").value == "owner/wf"
+    assert app.button(key="choose-version-owner/wf").label == "v1.0"
+    assert all("-kind-" not in (item.key or "") for item in app.button)
+    app.button(key="choose-version-owner/wf").click().run()
     labels = [item.label for item in app.button]
     assert any(
         label.startswith("v1.0 (2026-01-02 03:04 UTC)") and label.endswith("▾")
@@ -123,6 +130,8 @@ def test_shows_repo_and_ref(app):
 
 
 def test_ref_picker_shows_time_in_parentheses(app):
+    app.button(key="choose-workflow").click().run()
+    app.button(key="choose-version-owner/wf").click().run()
     tag_button = next(
         item for item in app.button if item.key == "ref-picker-owner/wf-anon-kind-tag"
     )
@@ -520,6 +529,7 @@ def test_direct_entry_only_loads_refs_after_a_valid_repository(tmp_path, monkeyp
     at = AppTest.from_file(str(APP)).run()
     assert not at.exception and not at.error
     assert requested == []
+    at.button(key="choose-workflow").click().run()
     at.text_input(key="workflow-url").set_value("https://example.org/owner/wf").run()
     assert at.error and requested == []
     at.text_input(key="workflow-url").set_value("https://github.com/owner/wf.git").run()
@@ -546,12 +556,11 @@ def test_manual_repo_selection_keeps_catalog_ref_scoped(app, monkeypatch):
         )
 
     monkeypatch.setattr(GitHub, "repo_ref_cache", refs)
+    app.button(key="choose-workflow").click().run()
     app.selectbox(key="workflow-source").set_value("Enter URL in text box").run()
     app.text_input(key="workflow-url").set_value("owner/second").run()
     assert not app.exception and not app.error
     assert app.selectbox(key="workflow-source").value == "owner/second"
-    assert app.button(key="ref-picker-owner/second-anon-kind-branch").label.startswith(
-        "main"
-    )
+    assert app.button(key="choose-version-owner/second").label == "main"
     app.selectbox(key="workflow-source").set_value("owner/wf").run()
-    assert app.button(key="ref-picker-owner/wf-anon-kind-tag").label.startswith("v1.0")
+    assert app.button(key="choose-version-owner/wf").label == "v1.0"

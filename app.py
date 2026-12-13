@@ -53,10 +53,21 @@ with st.sidebar:
 
 
 heading = st.container()
+with st.container(horizontal=True):
+    choose_another_workflow, deploy_slot = st.columns(
+        [3, 1], vertical_alignment="bottom"
+    )
+    if choose_another_workflow.button(
+        "choose another workflow", key="choose-workflow", width="stretch"
+    ):
+        st.session_state["choosing-workflow"] = not st.session_state.get(
+            "choosing-workflow", False
+        )
+        st.session_state.pop("choosing-version", None)
 
 initial_source = bootstrap.get("repo", "")
 initial_repo = _github_repository(initial_source)
-repositories = st.session_state.setdefault("workflow-repositories", [])
+repositories: list[str] = st.session_state.setdefault("workflow-repositories", [])
 # Streamlit permits changing a widget key before its widget is rendered.
 pending = st.session_state.pop("workflow-pending-repository", None)
 if pending is not None:
@@ -64,34 +75,53 @@ if pending is not None:
     st.session_state.pop("workflow-url", None)
     st.session_state.pop("workflow-url-value", None)
 
-source = repository_picker(
-    repositories, initial=initial_repo or initial_source, key="workflow"
-)
+source = st.session_state.get("selected-workflow", initial_source)
+choosing_workflow = st.session_state.get("choosing-workflow", False)
+if choosing_workflow:
+    repository_col, version_col = st.columns([3, 1], vertical_alignment="bottom")
+    if "workflow-source" not in st.session_state and source:
+        st.session_state["workflow-source"] = _github_repository(source) or source
+    with repository_col:
+        source = repository_picker(
+            repositories, initial=initial_repo or initial_source, key="workflow"
+        )
 repo = _github_repository(source) if source else None
-with heading:
-    if repo:
-        st.title(f"Deploy workflow: [`{repo}`](https://github.com/{repo})")
-    else:
-        st.title("Deploy workflow")
 
-if not source:
-    st.stop()
 if repo is None:
-    st.error(
-        "Enter a GitHub repository as owner/name or https://github.com/owner/name."
-    )
+    heading.title("Deploy workflow")
+    if source:
+        st.error(
+            "Enter a GitHub repository as owner/name or https://github.com/owner/name."
+        )
     st.stop()
+
+heading.title(f"Deploy workflow: [`{repo}`](https://github.com/{repo})")
 
 auth = "auth" if gh.token else "anon"
 initial_ref = bootstrap.get("ref") if repo == initial_repo else None
+show_controls = choosing_workflow and st.session_state.get("choosing-version") == repo
 ref = version_picker(
-    initial_ref, gh.repo_ref_cache(repo), key=f"ref-picker-{repo}-{auth}"
+    initial_ref,
+    gh.repo_ref_cache(repo),
+    key=f"ref-picker-{repo}-{auth}",
+    show_controls=show_controls,
 )
 if ref is None:
+    deploy_slot.button("Deploy", key="deploy", disabled=True, width="stretch")
     st.stop()
+
+if choosing_workflow:
+    version_col.button(
+        ref.name,
+        key=f"choose-version-{repo}",
+        width="stretch",
+        on_click=st.session_state.update,
+        args=({"choosing-version": None if show_controls else repo},),
+    )
 if repo not in repositories:
     repositories.append(repo)
-if st.session_state["workflow-source"] != repo:
+st.session_state["selected-workflow"] = repo
+if choosing_workflow and st.session_state["workflow-source"] != repo:
     st.session_state["workflow-pending-repository"] = repo
     st.rerun()
 
@@ -136,10 +166,11 @@ def _run_deploy(gh: GitHub, repo: str, ref: Ref):
             st.session_state.pop("deploy-error", None)
 
 
-st.button(
+deploy_slot.button(
     "Deploy",
     key="deploy",
     disabled=not ref.sha,
+    width="stretch",
     on_click=_run_deploy,
     args=(gh, repo, ref),
 )
