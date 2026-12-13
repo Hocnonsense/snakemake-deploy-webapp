@@ -1,5 +1,5 @@
 [workspace]
-authors = ["Johannes Koester <johannes.koester@uni-due.de>"]
+authors = ["Johannes Koester <johannes.koester@uni-due.de>", "Aoran Hu <hwrn.aou@sjtu.edu.cn>"]
 channels = ["conda-forge"]
 name = "snakemake-deploy-webapp"
 platforms = ["linux-64", "osx-arm64"]
@@ -14,7 +14,7 @@ pytest = ">=8,<9"
 polars = ">=2,<3"
 
 [pypi-dependencies]
-snakelit = ">=0.2.2,<1"
+snakelit = ">=0.3.0,<1"
 
 [tasks]
 test = "pytest tests tests_ui -v"

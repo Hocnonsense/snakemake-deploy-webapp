@@ -171,9 +171,10 @@ def test_deploy_uses_the_config_schema_without_a_selector(app):
     next(item for item in app.button if item.label == "Deploy").click()
     app.run()
 
-    assert not [
-        item for item in app.selectbox if item.key and item.key.startswith("config-")
-    ]
+    assert not any(
+        item.label == "Schema" and item.key and item.key.startswith("config-")
+        for item in app.selectbox
+    )
     header = next(
         item.label for item in app.radio if item.key and item.key.startswith("config-")
     )
@@ -185,11 +186,10 @@ def test_config_without_a_schema_has_no_selector(app_without_schema):
     next(item for item in app_without_schema.button if item.label == "Deploy").click()
     app_without_schema.run()
 
-    assert not [
-        item
+    assert not any(
+        item.label == "Schema" and item.key and item.key.startswith("config-")
         for item in app_without_schema.selectbox
-        if item.key and item.key.startswith("config-")
-    ]
+    )
     header = next(
         item.label
         for item in app_without_schema.radio
